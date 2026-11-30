@@ -109,6 +109,7 @@ const NAV_ALERTS = {
   sem_caminho: { cls: "", text: "Robô esperando: o caminho está bloqueado." },
   desviando: { cls: "is-soft", text: "Robô desviando de um obstáculo." },
   recuando: { cls: "", text: "Robô dando ré: tinha algo encostado na frente." },
+  sem_laser: { cls: "", text: "Robô parado: o laser não está respondendo." },
 };
 
 function navAlert() {

@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<!--
+  Robo Garcom no P3-DX REAL (laboratorio).
+
+  Antes: ligar o robo, conectar o USB do robo e DEPOIS o do laser, e dar permissao:
+    sudo chmod 777 /dev/ttyUSB*
+  Ponha o robo na "base", virado para a area livre: ali vira o (0, 0) do mapa.
+
+  Sistema completo (pedidos nas telas, coleta confirmada sozinha):
+    roslaunch garcom_bringup p3dx.launch
+  So a navegacao, para testar ponto a ponto com o ir_para.py:
+    roslaunch garcom_bringup p3dx.launch sistema:=false
+    rosrun garcom_navigation ir_para.py estacao_cafe
+  Se o RosAria e o laser ja estiverem rodando em outros terminais:
+    roslaunch garcom_bringup p3dx.launch drivers:=false
+  Com o RViz (mapa, laser e rota):
+    roslaunch garcom_bringup p3dx.launch rviz:=true
+-->
+<launch>
+  <!-- true: este launch liga o RosAria e o laser; false: ja estao rodando -->
+  <arg name="drivers" default="true"/>
+  <arg name="porta_robo" default="/dev/ttyUSB0"/>
+  <arg name="porta_laser" default="/dev/ttyUSB1"/>
+  <arg name="baud_laser" default="19200"/>
+  <!-- true se o laser estiver de cabeca para baixo (pessoa a esquerda aparece a direita no RViz) -->
+  <arg name="laser_invertido" default="false"/>
+
+  <!-- true: sistema completo (pedidos, missao, telas); false: so a navegacao -->
+  <arg name="sistema" default="true"/>
+  <arg name="pontos" default="$(find garcom_navigation)/config/pontos_laboratorio.yaml"/>
+  <arg name="mapa" default="$(find garcom_navigation)/maps/laboratorio.yaml"/>
+  <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao_p3dx.yaml"/>
+  <arg name="auto_orders" default="false"/>
+  <arg name="auto_pickup" default="true"/>
+  <arg name="web_port" default="8080"/>
+  <arg name="rviz" default="false"/>
+
+  <!-- Topicos do P3-DX real -->
+  <arg name="cmd_vel_topic" default="/RosAria/cmd_vel"/>
+  <arg name="odom_topic" default="/RosAria/pose"/>
+  <arg name="scan_topic" default="/scan"/>
+
+  <!-- ===================== drivers (aula do Pioneer) ===================== -->
+  <group if="$(arg drivers)">
+    <node pkg="rosaria" type="RosAria" name="RosAria" output="screen">
+      <param name="port" value="$(arg porta_robo)"/>
+    </node>
+    <node pkg="sicktoolbox_wrapper" type="sicklms" name="sicklms" output="screen">
+      <param name="port" value="$(arg porta_laser)"/>
+      <param name="baud" value="$(arg baud_laser)"/>
+      <!-- o LMS200 demora para ligar (mesma correcao da aula, sem mexer no codigo) -->
+      <param name="connect_delay" value="30"/>
+    </node>
+  </group>
+
+  <!-- ===================== sistema completo ===================== -->
+  <include if="$(arg sistema)" file="$(find garcom_bringup)/launch/sim.launch">
+    <arg name="navegacao" value="real"/>
+    <arg name="speed" value="0.2"/>
+    <arg name="auto_orders" value="$(arg auto_orders)"/>
+    <arg name="auto_pickup" value="$(arg auto_pickup)"/>
+    <arg name="web_port" value="$(arg web_port)"/>
+    <arg name="cmd_vel_topic" value="$(arg cmd_vel_topic)"/>
+    <arg name="odom_topic" value="$(arg odom_topic)"/>
+    <arg name="scan_topic" value="$(arg scan_topic)"/>
+    <arg name="mapa" value="$(arg mapa)"/>
+    <arg name="pontos" value="$(arg pontos)"/>
+    <arg name="nav_config" value="$(arg nav_config)"/>
+    <arg name="laser_invertido" value="$(arg laser_invertido)"/>
+  </include>
+
+  <!-- ===================== so a navegacao ===================== -->
+  <group unless="$(arg sistema)">
+    <rosparam command="load" ns="garcom" file="$(arg pontos)"/>
+    <node pkg="garcom_navigation" type="navigation_node.py" name="navigation" output="screen">
+      <param name="modo" value="real"/>
+      <rosparam command="load" file="$(arg nav_config)"/>
+      <param name="cmd_vel_topic" value="$(arg cmd_vel_topic)"/>
+      <param name="odom_topic" value="$(arg odom_topic)"/>
+      <param name="scan_topic" value="$(arg scan_topic)"/>
+      <param name="mapa" value="$(arg mapa)"/>
+      <param name="laser_invertido" value="$(arg laser_invertido)"/>
+    </node>
+  </group>
+
+  <!-- ===================== RViz ===================== -->
+  <group if="$(arg rviz)">
+    <param name="robot_description"
+           command="$(find xacro)/xacro '$(find garcom_simulation)/urdf/p3dx_garcom.urdf.xacro'"/>
+    <node name="joint_state_publisher" pkg="joint_state_publisher" type="joint_state_publisher"/>
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
+    <!-- o mapa comeca onde o RosAria ligou; o laser fica na frente do robo -->
+    <node name="mapa_para_odom" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 map odom"/>
+    <node name="base_para_laser" pkg="tf2_ros" type="static_transform_publisher" args="0.15 0 0.23 0 0 0 base_link laser"/>
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find garcom_simulation)/rviz/garcom.rviz"/>
+  </group>
+</launch>

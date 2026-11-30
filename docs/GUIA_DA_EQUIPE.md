@@ -117,7 +117,7 @@ Outros jeitos de rodar:
 
 ## 6. Parte da Ana: simulação e navegação
 
-Pronto no Gazebo e no simulador 2D. O próximo passo é levar para o P3-DX real (veja o cronograma).
+Pronto no Gazebo, no simulador 2D e com launch para o P3-DX real (fim desta seção).
 
 ### Arquivos
 
@@ -152,13 +152,30 @@ Cada mesa fica 75 cm à frente do ponto onde o robô para (na direção do `yaw`
    As marcas somem depois de 20 s ou quando o laser olha de novo e não vê mais nada lá. Pessoas ganham 15 cm a mais de margem que os móveis.
 6. **Estado:** a navegação publica em `/garcom/nav_state` se está `andando`, `desviando`, `obstaculo` (parado), `recuando` (dando ré), `sem_caminho` (esperando) ou `parado`. As telas da bancada e da mesa mostram o aviso.
 
-### Para o P3-DX real (próximas semanas)
+### No P3-DX real (laboratório)
 
-- O `sim.launch` já aceita os tópicos do robô real: `cmd_vel_topic:=/RosAria/cmd_vel odom_topic:=/RosAria/pose` (o laser SICK publica em `/scan`).
-- **Mapa do laboratório:** fazer com o `gmapping` (`sudo apt install ros-noetic-gmapping ros-noetic-map-server`), andando com o joystick como na aula do Pioneer, e salvar com `rosrun map_server map_saver -f laboratorio`. Depois passar `mapa:=/caminho/laboratorio.yaml`.
-- **Localização:** no simulador a odometria é perfeita; no robô real ela escorrega com o tempo. Falta ligar o AMCL para corrigir a posição no mapa.
-- **Pontos:** medir no laboratório onde ficam a base, as bancadas e as mesas e atualizar o `pontos.yaml`.
-- Se o laser estiver montado de cabeça para baixo, use `laser_invertido: true` no `navegacao.yaml`.
+Sem mapa feito com `gmapping`: o mapa `laboratorio` é uma **cerca virtual**, um retângulo livre de 6 × 4 m (1 m para trás da base, 5 m para a frente, 2 m para cada lado). O robô nunca planeja rota para fora dele, e o que existe lá dentro (pessoas, cadeiras) o laser enxerga na hora. A posição vem só da odometria, que é boa o bastante para alguns metros.
+
+1. Ligar o robô e plugar no notebook o cabo USB-serial do robô (porta **SERIAL** do painel) e **depois** o do laser. Conferir com `ls /dev/ttyUSB*` (robô = `ttyUSB0`, laser = `ttyUSB1`) e dar `sudo chmod 777 /dev/ttyUSB*`.
+2. Em terminais separados, como na aula do Pioneer: `roscore`, `rosrun rosaria RosAria _port:=/dev/ttyUSB0` e `rosrun sicktoolbox_wrapper sicklms _port:=/dev/ttyUSB1 _baud:=19200`.
+3. Pôr o robô na **base**, virado para a área livre, e reiniciar o RosAria (Ctrl+C e rodar de novo): o lugar onde ele liga vira o (0, 0), e a frente dele é o eixo x.
+4. Só a navegação: `roslaunch garcom_bringup p3dx.launch drivers:=false sistema:=false` e, em outro terminal, `rosrun garcom_navigation ir_para.py estacao_cafe` (ou `base`, `mesa_1`...). Ctrl+C cancela.
+5. Sistema completo: `roslaunch garcom_bringup p3dx.launch drivers:=false` e abrir `http://localhost:8080/mesa` e `/bancada`.
+
+| Arquivo | O que tem |
+| --- | --- |
+| `garcom_bringup/launch/p3dx.launch` | Sobe tudo no robô real. Opções: `drivers` (liga RosAria e laser junto), `sistema`, `rviz`, `laser_invertido`, `auto_pickup` |
+| `garcom_navigation/config/pontos_laboratorio.yaml` | Base, 2 bancadas e 3 mesas, em metros a partir da base |
+| `garcom_navigation/config/navegacao_p3dx.yaml` | Mais devagar que no Gazebo (0,25 m/s) e parada a 50 cm |
+| `garcom_navigation/scripts/gerar_mapa_vazio.py` | Muda o tamanho da cerca: `rosrun garcom_navigation gerar_mapa_vazio.py -1 5 -2 2` (x mín., x máx., y mín., y máx.) |
+| `garcom_navigation/scripts/ir_para.py` | Manda o robô a um ponto e mostra quanto falta |
+
+Cuidados:
+- Sempre alguém perto do robô. Para parar: Ctrl+C no terminal do launch ou `rosrun garcom_navigation ir_para.py parar`.
+- Se o laser parar de mandar leituras por 1 s, o robô para sozinho (aviso "o laser não está respondendo").
+- Se uma pessoa à esquerda do robô aparecer à direita no RViz, o laser está de cabeça para baixo: use `laser_invertido:=true`.
+- Medir no robô a distância do eixo das rodas até o laser e ajustar `laser_x` no `navegacao_p3dx.yaml`.
+- Próximos passos: mapa de verdade com o `gmapping` e localização com o AMCL, para corrigir o erro da odometria em percursos longos.
 
 ---
 

@@ -7,6 +7,8 @@ catkin_package()
 
 catkin_install_python(PROGRAMS
   scripts/navigation_node.py
+  scripts/ir_para.py
+  scripts/gerar_mapa_vazio.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 install(FILES scripts/planejador.py

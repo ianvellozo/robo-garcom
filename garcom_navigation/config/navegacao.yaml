@@ -28,4 +28,4 @@ re_max: 0.40                # m: re maxima (o laser nao ve atras; o robo confere
 velocidade_re: 0.12         # m/s
 validade_obstaculo_s: 20.0  # s que um obstaculo visto fica marcado no mapa
 laser_x: 0.15               # m: posicao do laser a frente do centro do robo
-laser_invertido: false      # true se o laser estiver montado de cabeca para baixo
+laser_validade_s: 1.0         # s sem leitura do laser -> o robo para

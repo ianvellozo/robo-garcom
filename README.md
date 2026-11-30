@@ -37,13 +37,14 @@ chmod +x ~/catkin_ws/src/robo-garcom/*/scripts/*.py
 
 ## Como rodar
 
-São três jeitos, do mais leve ao mais completo. Todos sobem o sistema inteiro (pedidos, estoque, missões e telas).
+São quatro jeitos, do mais leve ao robô real. Todos sobem o sistema inteiro (pedidos, estoque, missões e telas).
 
 | Comando | O robô | Para quê |
 | --- | --- | --- |
 | `roslaunch garcom_bringup sim.launch` | Não existe: a viagem é fingida (tempo = distância ÷ velocidade) | Testar telas, fila e estoque em qualquer computador |
 | `roslaunch garcom_bringup sim2d.launch` | Simulador 2D leve: anda de verdade, com odometria e laser | Testar navegação e obstáculos rápido, sem Gazebo |
 | `roslaunch garcom_bringup gazebo.launch` | P3-DX no restaurante do Gazebo, com RViz mostrando o mapa, o laser e a rota | Apresentação e testes realistas |
+| `roslaunch garcom_bringup p3dx.launch` | P3-DX real do laboratório (RosAria e laser SICK), numa área livre de 6 × 4 m | Demonstração final ([passo a passo](docs/GUIA_DA_EQUIPE.md#no-p3-dx-real-laboratório)) |
 
 Os três aceitam as mesmas opções. Por exemplo, para você fazer os pedidos e montar a bandeja pelas telas:
 

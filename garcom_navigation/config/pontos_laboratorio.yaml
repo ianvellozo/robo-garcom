@@ -1,0 +1,20 @@
+# Pontos para o LABORATORIO, com o P3-DX real.
+#
+# (0, 0) e o lugar onde o robo esta quando o RosAria liga, e o eixo x aponta para a
+# FRENTE do robo (y positivo = esquerda do robo). Entao, antes de rodar o RosAria:
+# ponha o robo na "base", virado para a area livre onde ficam as bancadas e mesas.
+#
+# Meca o espaco livre do laboratorio com uma trena e ajuste os numeros (metros).
+# yaw: para onde o robo fica virado ao chegar (0 = frente, 1.5708 = esquerda,
+# -1.5708 = direita, 3.1416 = de costas).
+#
+# Os pontos precisam ficar dentro da cerca virtual do mapa "laboratorio"
+# (padrao: x de -1 a 5 m e y de -2 a 2 m), com pelo menos 0,5 m de folga da borda.
+# Para mudar a cerca: rosrun garcom_navigation gerar_mapa_vazio.py -1 5 -2 2
+points:
+  base:              {x: 0.0, y: 0.0,  yaw: 0.0}
+  estacao_cafe:      {x: 1.5, y: 1.0,  yaw: 1.5708}
+  estacao_croissant: {x: 1.5, y: -1.0, yaw: -1.5708}
+  mesa_1:            {x: 3.0, y: 1.0,  yaw: 0.0}
+  mesa_2:            {x: 3.0, y: -1.0, yaw: 0.0}
+  mesa_3:            {x: 4.0, y: 0.0,  yaw: 0.0}

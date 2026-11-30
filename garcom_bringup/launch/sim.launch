@@ -36,12 +36,17 @@
   <arg name="odom_topic" default="/odom"/>
   <arg name="scan_topic" default="/scan"/>
   <arg name="mapa" default="$(find garcom_navigation)/maps/restaurante.yaml"/>
+  <!-- Pontos (base, bancadas, mesas) e ajustes da navegacao; o p3dx.launch troca pelos do laboratorio -->
+  <arg name="pontos" default="$(find garcom_navigation)/config/pontos.yaml"/>
+  <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao.yaml"/>
+  <!-- true se o laser estiver montado de cabeca para baixo (o robo le as leituras ao contrario) -->
+  <arg name="laser_invertido" default="false"/>
 
   <!-- Parametros compartilhados por todos os nos (namespace /garcom) -->
   <param name="garcom/deadline_s" value="$(arg deadline_s)"/>
   <rosparam command="load" ns="garcom" file="$(find garcom_mission)/config/prazos.yaml"/>
   <rosparam command="load" ns="garcom" file="$(find garcom_stock)/config/cardapio.yaml"/>
-  <rosparam command="load" ns="garcom" file="$(find garcom_navigation)/config/pontos.yaml"/>
+  <rosparam command="load" ns="garcom" file="$(arg pontos)"/>
   <param name="garcom/robot_speed_mps" value="$(arg speed)"/>
 
   <!-- Estoque (Ian) -->
@@ -56,11 +61,12 @@
   <!-- Navegacao: A*, controle e parada/desvio de obstaculos (Ana) -->
   <node pkg="garcom_navigation" type="navigation_node.py" name="navigation" output="screen">
     <param name="modo" value="$(arg navegacao)"/>
-    <rosparam command="load" file="$(find garcom_navigation)/config/navegacao.yaml"/>
+    <rosparam command="load" file="$(arg nav_config)"/>
     <param name="cmd_vel_topic" value="$(arg cmd_vel_topic)"/>
     <param name="odom_topic" value="$(arg odom_topic)"/>
     <param name="scan_topic" value="$(arg scan_topic)"/>
     <param name="mapa" value="$(arg mapa)"/>
+    <param name="laser_invertido" value="$(arg laser_invertido)"/>
   </node>
 
   <!-- Tela da estacao de coleta (Ian), em modo automatico -->

@@ -1,0 +1,8 @@
+# Gerado por garcom_navigation/scripts/gerar_mapa_vazio.py
+# Cerca virtual: x de -1.00 a 5.00 m, y de -2.00 a 2.00 m
+image: laboratorio.pgm
+resolution: 0.050
+origin: [-1.500, -2.500, 0.0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

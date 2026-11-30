@@ -1,0 +1,32 @@
+# Ajustes da navegacao para o P3-DX REAL (mais devagar e com mais folga que no Gazebo).
+# Carregado pelo p3dx.launch. Os nomes sao os mesmos do navegacao.yaml.
+
+# Movimento
+velocidade_max: 0.25        # m/s
+velocidade_giro: 0.6        # rad/s
+aceleracao: 0.3             # m/s^2
+freio: 0.6                  # m/s^2
+freio_emergencia: 1.0       # m/s^2
+aceleracao_giro: 1.5        # rad/s^2
+olhar_a_frente: 0.5         # m (pure pursuit)
+tolerancia: 0.10            # m: chegou no ponto (a odometria real tem erro)
+tolerancia_giro: 0.08       # rad
+
+# Tamanho do robo e margem do A*
+raio_robo: 0.30
+raio_conforto: 0.60
+peso_conforto: 3.0
+margem_pessoas: 0.15        # tudo o que o laser ve no laboratorio conta como "novo"
+
+# Obstaculos (laser)
+frente_do_robo: 0.25        # m do centro ate o para-choque
+largura_checagem: 0.27
+distancia_reduzir: 1.2
+distancia_parada: 0.50      # para a 50 cm do para-choque
+espera_obstaculo_s: 3.0
+validade_obstaculo_s: 20.0
+distancia_re: 0.40
+re_max: 0.30                # re maxima (m): o laser nao ve atras
+velocidade_re: 0.08         # m/s
+laser_x: 0.15               # m: laser a frente do centro do robo (medir no robo)
+laser_validade_s: 1.0         # s sem leitura do laser -> o robo para

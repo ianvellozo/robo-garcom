@@ -160,6 +160,8 @@ class NavegacaoReal(Base):
         self.pose = None   # (x, y, yaw)
         self.historico = collections.deque(maxlen=200)  # (t, x, y, yaw) dos ultimos segundos
         self.scan = None
+        self.scan_t = 0.0  # quando chegou a ultima leitura do laser
+        self.laser_validade = float(p("laser_validade_s", 1.0))
         self.v = self.w = 0.0
 
         self.cmd_pub = rospy.Publisher(p("cmd_vel_topic", "/cmd_vel"), Twist, queue_size=1)
@@ -184,6 +186,7 @@ class NavegacaoReal(Base):
     def on_scan(self, msg):
         with self.lock:
             self.scan = msg
+            self.scan_t = rospy.get_time()
 
     def pose_em(self, t):
         """Pose do robo no instante t (a leitura do laser e de alguns ms atras: se o robo
@@ -519,6 +522,16 @@ class NavegacaoReal(Base):
                 v_alvo = min(v_alvo, max(0.08, 0.8 * restante))  # chega devagar
 
             pts = self.pontos_laser(x, y, yaw)
+
+            # --- sem leitura recente do laser (driver caiu, cabo solto): nao anda as cegas
+            if agora - self.scan_t > self.laser_validade:
+                if self.estado != "sem_laser":
+                    rospy.logwarn("Sem leitura do laser ha %.1f s: parado. O driver do laser esta rodando?",
+                                  agora - self.scan_t)
+                    self.set_estado("sem_laser")
+                self.comandar(0.0, 0.0, dt, freio=self.freio_forte)
+                taxa.sleep()
+                continue
 
             # --- desvio antecipado: algo novo na rota mais a frente -> replaneja ja
             if v_alvo > 0 and agora - ultimo_olhar > 0.5 and agora - ultimo_replan > 1.5:
