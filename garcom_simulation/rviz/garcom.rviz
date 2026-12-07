@@ -112,6 +112,14 @@ Visualization Manager:
       Use Fixed Frame: true
       Use rainbow: false
       Value: true
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /garcom/pontos
+      Name: Pontos
+      Namespaces:
+        pontos: true
+      Queue Size: 100
+      Value: true
     - Class: rviz/TF
       Enabled: false
       Frame Timeout: 15

@@ -1,0 +1,14 @@
+# Cardapio da demonstracao no CORREDOR do laboratorio (P3-DX real).
+# Mesmos itens do cardapio.yaml, mas tudo sai de uma bancada so: a "bancada de
+# retirada", na porta do laboratorio (ponto estacao_retirada do pontos_corredor.yaml).
+# Carregado em /garcom pelo p3dx.launch e pelo sim2d_corredor.launch.
+cardapio:
+  - {item: cafe,      nome: "Café",      icone: "☕", preco: 6.00, estacao: estacao_retirada, estoque: 10}
+  - {item: suco,      nome: "Suco",      icone: "🧃", preco: 8.50, estacao: estacao_retirada, estoque: 6}
+  - {item: croissant, nome: "Croissant", icone: "🥐", preco: 9.00, estacao: estacao_retirada, estoque: 5}
+  - {item: rosquinha, nome: "Rosquinha", icone: "🍩", preco: 7.50, estacao: estacao_retirada, estoque: 0}
+
+estacoes:
+  estacao_retirada: "Bancada de retirada"
+
+estoque_baixo: 2

@@ -7,6 +7,7 @@ catkin_package()
 
 catkin_install_python(PROGRAMS
   scripts/gerar_mundo.py
+  scripts/gerar_corredor.py
   scripts/simulador_2d.py
   scripts/obstaculo.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

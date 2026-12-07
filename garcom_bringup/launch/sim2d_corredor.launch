@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  Ensaio da demonstracao do CORREDOR no simulador 2D (sem robo): mesmo mapa, mesmos
+  pontos (base, bancada de retirada e 3 mesas) e mesmos ajustes de navegacao do
+  P3-DX real. Bom para treinar em casa o que vai ser gravado no laboratorio.
+
+    roslaunch garcom_bringup sim2d_corredor.launch
+    e abra http://localhost:8080/mesa e http://localhost:8080/bancada
+    rosrun garcom_simulation obstaculo.py        (em outro terminal: alguem na frente)
+-->
+<launch>
+  <arg name="rviz" default="true"/>
+  <arg name="auto_orders" default="false"/>
+  <arg name="auto_pickup" default="true"/>
+
+  <include file="$(find garcom_bringup)/launch/sim2d.launch">
+    <arg name="rviz" value="$(arg rviz)"/>
+    <arg name="auto_orders" value="$(arg auto_orders)"/>
+    <arg name="auto_pickup" value="$(arg auto_pickup)"/>
+    <arg name="pontos" value="$(find garcom_navigation)/config/pontos_corredor.yaml"/>
+    <arg name="mapa" value="$(find garcom_navigation)/maps/corredor.yaml"/>
+    <arg name="cardapio" value="$(find garcom_stock)/config/cardapio_corredor.yaml"/>
+    <arg name="nav_config" value="$(find garcom_navigation)/config/navegacao_p3dx.yaml"/>
+    <arg name="mundo" value="$(find garcom_simulation)/config/corredor_mundo.yaml"/>
+    <arg name="speed" value="0.2"/>
+  </include>
+</launch>

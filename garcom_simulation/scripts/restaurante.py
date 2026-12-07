@@ -162,3 +162,25 @@ def carregar(pontos_path=PONTOS_PADRAO, medidas_path=MEDIDAS_PADRAO):
     with open(medidas_path) as f:
         medidas = yaml.safe_load(f)
     return Planta(pontos, medidas)
+
+
+class PlantaCaixas:
+    """Ambiente feito so de caixas (paredes), lido de um yaml.
+    Usado pelo simulador 2D no corredor do laboratorio (config/corredor_mundo.yaml)."""
+
+    def __init__(self, caixas):
+        self.paredes = [Caixa(c["nome"], c["x"], c["y"], c["sx"], c["sy"], c.get("sz", 2.5),
+                              yaw=c.get("yaw", 0.0), cor=COR_PAREDE) for c in caixas]
+        self.mesas, self.cadeiras, self.bancadas = [], [], []
+
+    @property
+    def moveis(self):
+        return self.paredes
+
+    def ocupado(self, x, y, folga=0.0):
+        return any(m.contem(x, y, folga) for m in self.paredes)
+
+
+def carregar_caixas(caminho):
+    with open(caminho) as f:
+        return PlantaCaixas(yaml.safe_load(f)["caixas"])

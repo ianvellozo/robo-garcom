@@ -1,0 +1,7 @@
+# Paredes do corredor para o simulador 2D (gerado por gerar_corredor.py).
+# x, y = centro da caixa; sx, sy = tamanho (m), no mesmo referencial do mapa.
+caixas:
+  - {nome: parede_portas, x: 5.425, y: -1.725, sx: 16.150, sy: 0.150}
+  - {nome: cobogo, x: 5.425, y: 1.725, sx: 16.150, sy: 0.150}
+  - {nome: fundo_1, x: -2.575, y: -1.125, sx: 0.150, sy: 1.350}
+  - {nome: fundo_2, x: -2.575, y: 1.125, sx: 0.150, sy: 1.350}

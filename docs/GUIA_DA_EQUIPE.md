@@ -152,29 +152,51 @@ Cada mesa fica 75 cm à frente do ponto onde o robô para (na direção do `yaw`
    As marcas somem depois de 20 s ou quando o laser olha de novo e não vê mais nada lá. Pessoas ganham 15 cm a mais de margem que os móveis.
 6. **Estado:** a navegação publica em `/garcom/nav_state` se está `andando`, `desviando`, `obstaculo` (parado), `recuando` (dando ré), `sem_caminho` (esperando) ou `parado`. As telas da bancada e da mesa mostram o aviso.
 
-### No P3-DX real (laboratório)
+### No P3-DX real: demonstração no corredor do laboratório
 
-Sem mapa feito com `gmapping`: o mapa `laboratorio` é uma **cerca virtual**, um retângulo livre de 6 × 4 m (1 m para trás da base, 5 m para a frente, 2 m para cada lado). O robô nunca planeja rota para fora dele, e o que existe lá dentro (pessoas, cadeiras) o laser enxerga na hora. A posição vem só da odometria, que é boa o bastante para alguns metros.
+O robô atende o corredor em frente ao laboratório. A **bancada de retirada** é a porta do laboratório, e as **mesas** são três portas do corredor: Nupesp (mesa 1), a branca (mesa 2) e a de madeira (mesa 3).
 
-1. Ligar o robô e plugar no notebook o cabo USB-serial do robô (porta **SERIAL** do painel) e **depois** o do laser. Conferir com `ls /dev/ttyUSB*` (robô = `ttyUSB0`, laser = `ttyUSB1`) e dar `sudo chmod 777 /dev/ttyUSB*`.
-2. Em terminais separados, como na aula do Pioneer: `roscore`, `rosrun rosaria RosAria _port:=/dev/ttyUSB0` e `rosrun sicktoolbox_wrapper sicklms _port:=/dev/ttyUSB1 _baud:=19200`.
-3. Pôr o robô na **base**, virado para a área livre, e reiniciar o RosAria (Ctrl+C e rodar de novo): o lugar onde ele liga vira o (0, 0), e a frente dele é o eixo x.
-4. Só a navegação: `roslaunch garcom_bringup p3dx.launch drivers:=false sistema:=false` e, em outro terminal, `rosrun garcom_navigation ir_para.py estacao_cafe` (ou `base`, `mesa_1`...). Ctrl+C cancela.
-5. Sistema completo: `roslaunch garcom_bringup p3dx.launch drivers:=false` e abrir `http://localhost:8080/mesa` e `/bancada`.
+![Mapa do corredor](img/corredor_mapa.png)
+
+O mapa sai das medidas feitas no corredor (`garcom_simulation/scripts/gerar_corredor.py`): 3,30 m de largura, 8,60 m entre a porta do Nupesp e a branca e 2,90 m entre a branca e a de madeira. Não tem AMCL, então a posição vem só da odometria, e o mapa é desenhado a partir da **base**: o (0, 0) é a marca no chão, no meio do corredor, a 2,5 m da parede do laboratório, com o robô de costas para o laboratório. Junto das paredes há uma faixa de segurança de 25 cm (cinza): o robô não entra nela e, se a odometria escorregar um pouco, a parede de verdade continua dentro da faixa, então o laser não a confunde com uma pessoa. No simulador, o robô colocado 15 cm fora da marca e 2° torto ainda fez a viagem inteira sem encostar em nada.
+
+**Marcas no chão (fita):**
+
+| Ponto | Onde |
+| --- | --- |
+| Base | Meio do corredor, a 2,5 m da parede do laboratório |
+| Bancada de retirada | Meio do corredor, a 1 m da porta do laboratório |
+| Mesa 1 (Nupesp) | 1 m em frente à porta do Nupesp, a 0,9 m da parede do laboratório |
+| Mesa 2 (porta branca) | 1 m em frente ao meio da porta branca (10,05 m da parede do laboratório) |
+| Mesa 3 (porta de madeira) | 1 m em frente ao meio da porta de madeira (13,65 m da parede do laboratório) |
+
+Se alguma medida não bater, mude no `gerar_corredor.py` e rode `rosrun garcom_simulation gerar_corredor.py`.
+
+**Passo a passo:**
+
+1. Ligar o robô e plugar no notebook o cabo USB-serial do robô (porta **SERIAL** do painel) e **depois** o do laser. Na máquina virtual, passar os dois em **Dispositivos → USB**. Conferir com `ls /dev/ttyUSB*` (robô = `ttyUSB0`, laser = `ttyUSB1`) e dar `sudo chmod 777 /dev/ttyUSB*`.
+2. Em terminais separados, como na aula do Pioneer: `roscore`, `rosrun rosaria RosAria _port:=/dev/ttyUSB0` e `rosrun sicktoolbox_wrapper sicklms _port:=/dev/ttyUSB1 _baud:=19200 _connect_delay:=30`.
+3. Pôr o robô na marca da **base**, de costas para o laboratório, e reiniciar o RosAria (Ctrl+C e rodar de novo). Repetir isso antes de cada gravação.
+4. Teste ponto a ponto: `roslaunch garcom_bringup p3dx.launch drivers:=false sistema:=false rviz:=true` e, em outro terminal, `rosrun garcom_navigation ir_para.py estacao_retirada` (depois `mesa_1`, `mesa_2`, `mesa_3`, `base`). Ctrl+C cancela.
+5. Sistema completo: `roslaunch garcom_bringup p3dx.launch drivers:=false rviz:=true` e abrir `http://localhost:8080/mesa` e `/bancada`. Com `auto_pickup:=false`, a coleta é confirmada na tela da bancada.
+
+Para ensaiar em casa, sem robô: `roslaunch garcom_bringup sim2d_corredor.launch` (mesmo mapa, mesmos pontos e mesmos ajustes do P3-DX real).
 
 | Arquivo | O que tem |
 | --- | --- |
 | `garcom_bringup/launch/p3dx.launch` | Sobe tudo no robô real. Opções: `drivers` (liga RosAria e laser junto), `sistema`, `rviz`, `laser_invertido`, `auto_pickup` |
-| `garcom_navigation/config/pontos_laboratorio.yaml` | Base, 2 bancadas e 3 mesas, em metros a partir da base |
+| `garcom_simulation/scripts/gerar_corredor.py` | Medidas do corredor; gera o mapa, os pontos e as paredes do simulador |
+| `garcom_navigation/config/pontos_corredor.yaml` | Base, bancada de retirada e 3 mesas, em metros a partir da base |
+| `garcom_stock/config/cardapio_corredor.yaml` | Mesmo cardápio, tudo saindo da bancada de retirada |
 | `garcom_navigation/config/navegacao_p3dx.yaml` | Mais devagar que no Gazebo (0,25 m/s) e parada a 50 cm |
-| `garcom_navigation/scripts/gerar_mapa_vazio.py` | Muda o tamanho da cerca: `rosrun garcom_navigation gerar_mapa_vazio.py -1 5 -2 2` (x mín., x máx., y mín., y máx.) |
 | `garcom_navigation/scripts/ir_para.py` | Manda o robô a um ponto e mostra quanto falta |
 
 Cuidados:
 - Sempre alguém perto do robô. Para parar: Ctrl+C no terminal do launch ou `rosrun garcom_navigation ir_para.py parar`.
 - Se o laser parar de mandar leituras por 1 s, o robô para sozinho (aviso "o laser não está respondendo").
 - Se uma pessoa à esquerda do robô aparecer à direita no RViz, o laser está de cabeça para baixo: use `laser_invertido:=true`.
-- Medir no robô a distância do eixo das rodas até o laser e ajustar `laser_x` no `navegacao_p3dx.yaml`.
+- USB na máquina virtual: `sudo usermod -aG dialout $USER` (e reiniciar) acaba com o `chmod`; `ls /dev/serial/by-id/` mostra nomes fixos para cada cabo, que não mudam quando ele é reconectado.
+- A área livre do laboratório (cerca virtual de 6 × 4 m, `pontos_laboratorio.yaml` e `maps/laboratorio.yaml`) continua disponível para testes.
 - Próximos passos: mapa de verdade com o `gmapping` e localização com o AMCL, para corrigir o erro da odometria em percursos longos.
 
 ---

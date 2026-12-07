@@ -16,14 +16,26 @@
   <arg name="deadline_s" default="600"/>
   <arg name="web" default="true"/>
   <arg name="web_port" default="8080"/>
+  <!-- ambiente: o sim2d_corredor.launch troca estes pelos do corredor do laboratorio -->
+  <arg name="pontos" default="$(find garcom_navigation)/config/pontos.yaml"/>
+  <arg name="mapa" default="$(find garcom_navigation)/maps/restaurante.yaml"/>
+  <arg name="cardapio" default="$(find garcom_stock)/config/cardapio.yaml"/>
+  <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao.yaml"/>
+  <arg name="mundo" default=""/>
+  <arg name="speed" default="0.3"/>
 
   <include file="$(find garcom_simulation)/launch/simulador_2d.launch">
     <arg name="visual" value="$(arg visual)"/>
+    <arg name="mundo" value="$(arg mundo)"/>
   </include>
 
   <include file="$(find garcom_bringup)/launch/sim.launch">
     <arg name="navegacao" value="real"/>
-    <arg name="speed" value="0.3"/>
+    <arg name="speed" value="$(arg speed)"/>
+    <arg name="pontos" value="$(arg pontos)"/>
+    <arg name="mapa" value="$(arg mapa)"/>
+    <arg name="cardapio" value="$(arg cardapio)"/>
+    <arg name="nav_config" value="$(arg nav_config)"/>
     <arg name="auto_orders" value="$(arg auto_orders)"/>
     <arg name="order_period_s" value="$(arg order_period_s)"/>
     <arg name="auto_pickup" value="$(arg auto_pickup)"/>

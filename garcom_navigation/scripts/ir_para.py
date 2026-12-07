@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Manda o robo ate um ponto e mostra quanto falta (teste da navegacao, sem pedidos).
 
-  rosrun garcom_navigation ir_para.py estacao_cafe
+  rosrun garcom_navigation ir_para.py estacao_retirada
+  rosrun garcom_navigation ir_para.py mesa_2
   rosrun garcom_navigation ir_para.py base
   rosrun garcom_navigation ir_para.py parar      (cancela qualquer movimento)
 

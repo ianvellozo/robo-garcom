@@ -1,20 +1,25 @@
 <?xml version="1.0"?>
 <!--
-  Robo Garcom no P3-DX REAL (laboratorio).
+  Robo Garcom no P3-DX REAL, no corredor do laboratorio (mapa e pontos gerados por
+  garcom_simulation/scripts/gerar_corredor.py: base, bancada de retirada e 3 mesas).
 
   Antes: ligar o robo, conectar o USB do robo e DEPOIS o do laser, e dar permissao:
     sudo chmod 777 /dev/ttyUSB*
-  Ponha o robo na "base", virado para a area livre: ali vira o (0, 0) do mapa.
+  Ponha o robo na marca da BASE (meio do corredor, 2,5 m da parede do laboratorio),
+  de costas para o laboratorio, e so entao ligue o RosAria: ali vira o (0, 0) do mapa.
 
   Sistema completo (pedidos nas telas, coleta confirmada sozinha):
     roslaunch garcom_bringup p3dx.launch
   So a navegacao, para testar ponto a ponto com o ir_para.py:
     roslaunch garcom_bringup p3dx.launch sistema:=false
-    rosrun garcom_navigation ir_para.py estacao_cafe
+    rosrun garcom_navigation ir_para.py mesa_2
   Se o RosAria e o laser ja estiverem rodando em outros terminais:
     roslaunch garcom_bringup p3dx.launch drivers:=false
-  Com o RViz (mapa, laser e rota):
+  Com o RViz (mapa, laser, rota e pontos):
     roslaunch garcom_bringup p3dx.launch rviz:=true
+  Na area livre do laboratorio (cerca virtual de 6 x 4 m), em vez do corredor:
+    roslaunch garcom_bringup p3dx.launch pontos:=$(find garcom_navigation)/config/pontos_laboratorio.yaml
+      mapa:=$(find garcom_navigation)/maps/laboratorio.yaml cardapio:=$(find garcom_stock)/config/cardapio.yaml
 -->
 <launch>
   <!-- true: este launch liga o RosAria e o laser; false: ja estao rodando -->
@@ -27,8 +32,9 @@
 
   <!-- true: sistema completo (pedidos, missao, telas); false: so a navegacao -->
   <arg name="sistema" default="true"/>
-  <arg name="pontos" default="$(find garcom_navigation)/config/pontos_laboratorio.yaml"/>
-  <arg name="mapa" default="$(find garcom_navigation)/maps/laboratorio.yaml"/>
+  <arg name="pontos" default="$(find garcom_navigation)/config/pontos_corredor.yaml"/>
+  <arg name="mapa" default="$(find garcom_navigation)/maps/corredor.yaml"/>
+  <arg name="cardapio" default="$(find garcom_stock)/config/cardapio_corredor.yaml"/>
   <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao_p3dx.yaml"/>
   <arg name="auto_orders" default="false"/>
   <arg name="auto_pickup" default="true"/>
@@ -66,12 +72,15 @@
     <arg name="mapa" value="$(arg mapa)"/>
     <arg name="pontos" value="$(arg pontos)"/>
     <arg name="nav_config" value="$(arg nav_config)"/>
+    <arg name="cardapio" value="$(arg cardapio)"/>
     <arg name="laser_invertido" value="$(arg laser_invertido)"/>
   </include>
 
   <!-- ===================== so a navegacao ===================== -->
   <group unless="$(arg sistema)">
     <rosparam command="load" ns="garcom" file="$(arg pontos)"/>
+    <!-- so para os nomes das bancadas no RViz -->
+    <rosparam command="load" ns="garcom" file="$(arg cardapio)"/>
     <node pkg="garcom_navigation" type="navigation_node.py" name="navigation" output="screen">
       <param name="modo" value="real"/>
       <rosparam command="load" file="$(arg nav_config)"/>

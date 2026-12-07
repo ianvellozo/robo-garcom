@@ -1,0 +1,8 @@
+# Gerado por garcom_simulation/scripts/gerar_corredor.py (nao edite a mao)
+# (0, 0) = marca da base; x = para o fundo do corredor; y = para o lado do cobogo
+image: corredor.pgm
+resolution: 0.050
+origin: [-3.100, -2.250, 0.0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

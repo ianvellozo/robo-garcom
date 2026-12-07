@@ -44,7 +44,7 @@ São quatro jeitos, do mais leve ao robô real. Todos sobem o sistema inteiro (p
 | `roslaunch garcom_bringup sim.launch` | Não existe: a viagem é fingida (tempo = distância ÷ velocidade) | Testar telas, fila e estoque em qualquer computador |
 | `roslaunch garcom_bringup sim2d.launch` | Simulador 2D leve: anda de verdade, com odometria e laser | Testar navegação e obstáculos rápido, sem Gazebo |
 | `roslaunch garcom_bringup gazebo.launch` | P3-DX no restaurante do Gazebo, com RViz mostrando o mapa, o laser e a rota | Apresentação e testes realistas |
-| `roslaunch garcom_bringup p3dx.launch` | P3-DX real do laboratório (RosAria e laser SICK), numa área livre de 6 × 4 m | Demonstração final ([passo a passo](docs/GUIA_DA_EQUIPE.md#no-p3-dx-real-laboratório)) |
+| `roslaunch garcom_bringup p3dx.launch` | P3-DX real (RosAria e laser SICK) no corredor do laboratório: bancada de retirada na porta do laboratório e 3 mesas nas portas do corredor | Demonstração final ([passo a passo](docs/GUIA_DA_EQUIPE.md#no-p3-dx-real-demonstração-no-corredor-do-laboratório)) |
 
 Os três aceitam as mesmas opções. Por exemplo, para você fazer os pedidos e montar a bandeja pelas telas:
 
@@ -140,4 +140,5 @@ Para ver os nós e tópicos, rode `rqt_graph` em outro terminal.
 - **Telas no navegador:** a da mesa começa pela planta do salão com as 15 mesas, depois vem o cardápio com estoque e o acompanhamento do robô ("Faltam 2 paradas antes da sua"). A da bancada mostra a comanda da viagem com o total e a divisão por mesa, as paradas, os pedidos do salão com alertas e o botão Estoque.
 - **Coleta:** a leitura de marcadores ArUco foi retirada do projeto, com o aval do professor. No lugar, a tela da estação confirma a coleta.
 - **Testado:** no Gazebo com o RViz, e o ciclo completo e os obstáculos também no simulador 2D (sem nenhuma batida em móveis, mantendo pelo menos 35 cm entre o centro do robô e eles).
-- **Próximo passo:** P3-DX real (RosAria e laser), mapa do laboratório com `gmapping` e localização com AMCL.
+- **P3-DX real:** RosAria e laser SICK testados no laboratório (30/11). Demonstração no corredor em frente ao laboratório, com mapa e pontos gerados a partir das medidas do corredor e ensaio no simulador 2D (`sim2d_corredor.launch`).
+- **Próximo passo:** mapa do laboratório com `gmapping` e localização com AMCL, para percursos longos.

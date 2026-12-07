@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulador 2D leve do P3-DX no restaurante (sem Gazebo).
+"""Simulador 2D leve do P3-DX no restaurante ou no corredor do laboratorio (sem Gazebo).
 
 Faz o papel do Gazebo quando o computador e fraco ou para testar rapido:
   - recebe /cmd_vel e move o robo (tracao diferencial, com aceleracao limitada);
@@ -37,7 +37,9 @@ RAIO_RODA = 0.0975
 
 class Simulador:
     def __init__(self):
-        self.planta = restaurante.carregar()
+        mundo = rospy.get_param("~mundo", "")
+        # sem ~mundo: o restaurante; com ~mundo: paredes de um yaml (ex.: o corredor do laboratorio)
+        self.planta = restaurante.carregar_caixas(mundo) if mundo else restaurante.carregar()
         base = rospy.get_param("/garcom/points", {}).get("base", {"x": 0.0, "y": 0.0, "yaw": 0.0})
         self.x = float(rospy.get_param("~x", base["x"]))
         self.y = float(rospy.get_param("~y", base["y"]))
@@ -67,7 +69,7 @@ class Simulador:
 
         rospy.Timer(rospy.Duration(0.02), self.passo)        # 50 Hz
         rospy.Timer(rospy.Duration(0.1), self.publicar_laser)  # 10 Hz, como o laser do Gazebo
-        rospy.loginfo("Simulador 2D pronto: robo em (%.1f, %.1f), %d moveis no salao.",
+        rospy.loginfo("Simulador 2D pronto: robo em (%.1f, %.1f), %d paredes e moveis.",
                       self.x, self.y, len(self.planta.moveis))
 
     def on_cmd(self, msg):

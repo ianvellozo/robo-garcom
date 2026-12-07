@@ -21,6 +21,7 @@ Publica tambem:
   /garcom/nav_state  parado, andando, obstaculo, desviando, recuando ou sem_caminho (telas)
   /garcom/path       rota planejada (nav_msgs/Path, para o RViz)
   /map               mapa usado (nav_msgs/OccupancyGrid, para o RViz)
+  /garcom/pontos     base, bancadas e mesas com nome (visualization_msgs/MarkerArray, RViz)
 """
 import bisect
 import collections
@@ -121,6 +122,7 @@ class NavegacaoReal(Base):
         from geometry_msgs.msg import PoseStamped, Twist
         from nav_msgs.msg import OccupancyGrid, Odometry, Path
         from sensor_msgs.msg import LaserScan
+        from visualization_msgs.msg import Marker, MarkerArray
         self.Twist, self.Path, self.PoseStamped = Twist, Path, PoseStamped
 
         p = lambda nome, padrao: rospy.get_param("~" + nome, padrao)  # noqa: E731
@@ -167,9 +169,11 @@ class NavegacaoReal(Base):
         self.cmd_pub = rospy.Publisher(p("cmd_vel_topic", "/cmd_vel"), Twist, queue_size=1)
         self.path_pub = rospy.Publisher("/garcom/path", Path, queue_size=1, latch=True)
         self.map_pub = rospy.Publisher("/map", OccupancyGrid, queue_size=1, latch=True)
+        self.pontos_pub = rospy.Publisher("/garcom/pontos", MarkerArray, queue_size=1, latch=True)
         rospy.Subscriber(p("odom_topic", "/odom"), Odometry, self.on_odom, queue_size=1)
         rospy.Subscriber(p("scan_topic", "/scan"), LaserScan, self.on_scan, queue_size=1)
         self.publicar_mapa(OccupancyGrid)
+        self.publicar_pontos(Marker, MarkerArray)
         self.server.start()
         rospy.loginfo("Navegacao REAL pronta: A* + laser, ate %.2f m/s, para a %.2f m de obstaculos.",
                       self.v_max, self.d_parada)
@@ -238,6 +242,42 @@ class NavegacaoReal(Base):
         msg.info.origin.orientation.w = 1.0
         msg.data = self.mapa.dados_occupancy_grid()
         self.map_pub.publish(msg)
+
+    def publicar_pontos(self, Marker, MarkerArray):
+        """Um disco com seta (para onde o robo fica virado) e o nome de cada ponto, no RViz."""
+        estacoes = rospy.get_param("/garcom/estacoes", {})
+        cores = {"base": (0.39, 0.45, 0.55), "mesa": (0.09, 0.64, 0.29), "bancada": (0.85, 0.47, 0.02)}
+        msg = MarkerArray()
+        for k, (nome, p) in enumerate(sorted(self.points.items())):
+            if nome == "base":
+                tipo, texto = "base", "Base"
+            elif nome.startswith("mesa_"):
+                tipo, texto = "mesa", "Mesa " + nome.split("_")[1]
+            else:
+                tipo, texto = "bancada", estacoes.get(nome, nome)
+            r, g, b = cores[tipo]
+            x, y, yaw = float(p["x"]), float(p["y"]), float(p.get("yaw", 0.0))
+            for i, forma in enumerate((Marker.CYLINDER, Marker.ARROW, Marker.TEXT_VIEW_FACING)):
+                m = Marker()
+                m.header.frame_id = "map"
+                m.header.stamp = rospy.Time.now()
+                m.ns, m.id, m.type, m.action = "pontos", 3 * k + i, forma, Marker.ADD
+                m.pose.position.x, m.pose.position.y = x, y
+                m.pose.orientation.z, m.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+                m.color.r, m.color.g, m.color.b, m.color.a = r, g, b, 0.85
+                if forma == Marker.CYLINDER:
+                    m.scale.x, m.scale.y, m.scale.z = 0.45, 0.45, 0.02
+                elif forma == Marker.ARROW:
+                    m.pose.position.z = 0.03
+                    m.scale.x, m.scale.y, m.scale.z = 0.45, 0.07, 0.04
+                else:
+                    m.pose.position.z = 0.6
+                    m.pose.orientation.z, m.pose.orientation.w = 0.0, 1.0
+                    m.scale.z = 0.28
+                    m.color.a = 1.0
+                    m.text = texto
+                msg.markers.append(m)
+        self.pontos_pub.publish(msg)
 
     def publicar_rota(self, rota):
         msg = self.Path()

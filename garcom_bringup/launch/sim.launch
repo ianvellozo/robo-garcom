@@ -39,13 +39,15 @@
   <!-- Pontos (base, bancadas, mesas) e ajustes da navegacao; o p3dx.launch troca pelos do laboratorio -->
   <arg name="pontos" default="$(find garcom_navigation)/config/pontos.yaml"/>
   <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao.yaml"/>
+  <!-- Cardapio (itens, precos, estoque e em qual bancada pegar cada item) -->
+  <arg name="cardapio" default="$(find garcom_stock)/config/cardapio.yaml"/>
   <!-- true se o laser estiver montado de cabeca para baixo (o robo le as leituras ao contrario) -->
   <arg name="laser_invertido" default="false"/>
 
   <!-- Parametros compartilhados por todos os nos (namespace /garcom) -->
   <param name="garcom/deadline_s" value="$(arg deadline_s)"/>
   <rosparam command="load" ns="garcom" file="$(find garcom_mission)/config/prazos.yaml"/>
-  <rosparam command="load" ns="garcom" file="$(find garcom_stock)/config/cardapio.yaml"/>
+  <rosparam command="load" ns="garcom" file="$(arg cardapio)"/>
   <rosparam command="load" ns="garcom" file="$(arg pontos)"/>
   <param name="garcom/robot_speed_mps" value="$(arg speed)"/>
 

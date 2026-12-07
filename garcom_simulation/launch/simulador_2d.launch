@@ -1,14 +1,18 @@
 <?xml version="1.0"?>
 <!--
-  Simulador 2D leve (sem Gazebo): o mesmo restaurante, com /cmd_vel, /odom e /scan.
+  Simulador 2D leve (sem Gazebo): o restaurante (ou o corredor), com /cmd_vel, /odom e /scan.
   Use quando o Gazebo estiver pesado ou para testar rapido.
   Sistema completo com ele: roslaunch garcom_bringup sim2d.launch
 -->
 <launch>
   <!-- false: so o simulador (sem robot_state_publisher e TF do mapa) -->
   <arg name="visual" default="true"/>
+  <!-- vazio: restaurante; ou um yaml de paredes, ex.: $(find garcom_simulation)/config/corredor_mundo.yaml -->
+  <arg name="mundo" default=""/>
 
-  <node pkg="garcom_simulation" type="simulador_2d.py" name="simulador_2d" output="screen"/>
+  <node pkg="garcom_simulation" type="simulador_2d.py" name="simulador_2d" output="screen">
+    <param name="mundo" value="$(arg mundo)"/>
+  </node>
 
   <group if="$(arg visual)">
     <param name="robot_description"
