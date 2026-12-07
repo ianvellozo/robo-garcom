@@ -51,6 +51,10 @@ class Simulador:
         self.alcance = float(rospy.get_param("~alcance_laser", 8.0))
         self.acel = float(rospy.get_param("~aceleracao_max", 1.0))
         self.acel_giro = float(rospy.get_param("~aceleracao_giro_max", 3.0))
+        # erro da odometria (como no robo de verdade): fracao a mais nos giros e nas retas
+        self.erro_giro = float(rospy.get_param("~erro_giro", 0.0))
+        self.erro_reto = float(rospy.get_param("~erro_reto", 0.0))
+        self.odo = [self.x, self.y, self.yaw]  # o que a odometria acha
 
         self.lock = threading.Lock()
         self.v = self.w = 0.0
@@ -61,6 +65,7 @@ class Simulador:
         self.rodas = [0.0, 0.0]
 
         self.odom_pub = rospy.Publisher("/odom", Odometry, queue_size=5)
+        self.real_pub = rospy.Publisher("/garcom/sim/pose_real", Odometry, queue_size=5)  # posicao de verdade
         self.scan_pub = rospy.Publisher("/scan", LaserScan, queue_size=2)
         self.joint_pub = rospy.Publisher("/joint_states", JointState, queue_size=5)
         self.tf = tf2_ros.TransformBroadcaster() if tf2_ros else None
@@ -132,7 +137,14 @@ class Simulador:
             meia = 0.165
             self.rodas[0] += (self.v - self.w * meia) / RAIO_RODA * dt
             self.rodas[1] += (self.v + self.w * meia) / RAIO_RODA * dt
-            x, y, yaw, v, w = self.x, self.y, self.yaw, self.v, self.w
+            ox, oy, oa = self.odo
+            oa = math.atan2(math.sin(oa + self.w * (1 + self.erro_giro) * dt),
+                            math.cos(oa + self.w * (1 + self.erro_giro) * dt))
+            d = self.v * (1 + self.erro_reto) * dt
+            self.odo = [ox + d * math.cos(oa), oy + d * math.sin(oa), oa]
+            x, y, yaw = self.odo  # /odom e a TF saem da odometria (com erro); o laser, da posicao real
+            v, w = self.v, self.w
+            real = (self.x, self.y, self.yaw)
             rodas = list(self.rodas)
 
         agora = rospy.Time.now()
@@ -145,6 +157,11 @@ class Simulador:
         odom.pose.pose.orientation.w = math.cos(yaw / 2)
         odom.twist.twist.linear.x, odom.twist.twist.angular.z = v, w
         self.odom_pub.publish(odom)
+        r = Odometry()
+        r.header.stamp, r.header.frame_id = agora, "map"
+        r.pose.pose.position.x, r.pose.pose.position.y = real[0], real[1]
+        r.pose.pose.orientation.z, r.pose.pose.orientation.w = math.sin(real[2] / 2), math.cos(real[2] / 2)
+        self.real_pub.publish(r)
 
         js = JointState()
         js.header.stamp = agora

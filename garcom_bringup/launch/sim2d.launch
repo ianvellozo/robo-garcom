@@ -22,11 +22,15 @@
   <arg name="cardapio" default="$(find garcom_stock)/config/cardapio.yaml"/>
   <arg name="nav_config" default="$(find garcom_navigation)/config/navegacao.yaml"/>
   <arg name="mundo" default=""/>
+  <arg name="erro_giro" default="0.0"/>
+  <arg name="tf_mapa_odom" default="false"/>
   <arg name="speed" default="0.3"/>
 
   <include file="$(find garcom_simulation)/launch/simulador_2d.launch">
     <arg name="visual" value="$(arg visual)"/>
     <arg name="mundo" value="$(arg mundo)"/>
+    <arg name="erro_giro" value="$(arg erro_giro)"/>
+    <arg name="tf_mapa" value="$(eval not arg('tf_mapa_odom'))"/>
   </include>
 
   <include file="$(find garcom_bringup)/launch/sim.launch">
@@ -36,6 +40,7 @@
     <arg name="mapa" value="$(arg mapa)"/>
     <arg name="cardapio" value="$(arg cardapio)"/>
     <arg name="nav_config" value="$(arg nav_config)"/>
+    <arg name="tf_mapa_odom" value="$(arg tf_mapa_odom)"/>
     <arg name="auto_orders" value="$(arg auto_orders)"/>
     <arg name="order_period_s" value="$(arg order_period_s)"/>
     <arg name="auto_pickup" value="$(arg auto_pickup)"/>

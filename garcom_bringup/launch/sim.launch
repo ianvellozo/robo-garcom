@@ -43,6 +43,8 @@
   <arg name="cardapio" default="$(find garcom_stock)/config/cardapio.yaml"/>
   <!-- true se o laser estiver montado de cabeca para baixo (o robo le as leituras ao contrario) -->
   <arg name="laser_invertido" default="false"/>
+  <!-- true: a navegacao publica a TF map -> odom com a correcao pelas paredes -->
+  <arg name="tf_mapa_odom" default="false"/>
 
   <!-- Parametros compartilhados por todos os nos (namespace /garcom) -->
   <param name="garcom/deadline_s" value="$(arg deadline_s)"/>
@@ -69,6 +71,7 @@
     <param name="scan_topic" value="$(arg scan_topic)"/>
     <param name="mapa" value="$(arg mapa)"/>
     <param name="laser_invertido" value="$(arg laser_invertido)"/>
+    <param name="tf_mapa_odom" value="$(arg tf_mapa_odom)"/>
   </node>
 
   <!-- Tela da estacao de coleta (Ian), em modo automatico -->

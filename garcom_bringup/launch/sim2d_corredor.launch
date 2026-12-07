@@ -12,6 +12,8 @@
   <arg name="rviz" default="true"/>
   <arg name="auto_orders" default="false"/>
   <arg name="auto_pickup" default="true"/>
+  <!-- erro da odometria nos giros (o P3-DX real escorrega uns 5%) -->
+  <arg name="erro_giro" default="0.05"/>
 
   <include file="$(find garcom_bringup)/launch/sim2d.launch">
     <arg name="rviz" value="$(arg rviz)"/>
@@ -23,5 +25,7 @@
     <arg name="nav_config" value="$(find garcom_navigation)/config/navegacao_p3dx.yaml"/>
     <arg name="mundo" value="$(find garcom_simulation)/config/corredor_mundo.yaml"/>
     <arg name="speed" value="0.2"/>
+    <arg name="erro_giro" value="$(arg erro_giro)"/>
+    <arg name="tf_mapa_odom" value="true"/>
   </include>
 </launch>

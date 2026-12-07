@@ -10,3 +10,11 @@ points:
   mesa_1:           {x:  -1.60, y: -0.65, yaw: -1.5708}  # de frente para a porta do Nupesp
   mesa_2:           {x:   7.55, y: -0.65, yaw: -1.5708}  # de frente para a porta branca
   mesa_3:           {x:  11.15, y: -0.65, yaw: -1.5708}  # de frente para a porta de madeira
+
+# Paredes retas do corredor: o robo as procura no laser e corrige a direcao e a
+# posicao (a odometria escorrega a cada giro). eixo y = parede ao longo de x.
+# lado: false = so corrige a direcao (o cobogo tem pilares e furos).
+paredes:
+  - {nome: portas, eixo: y, valor: -1.65, de: -2.50, ate: 13.00, peso: 1.0, lado: true}
+  - {nome: cobogo, eixo: y, valor: 1.65, de: -2.50, ate: 13.00, peso: 0.5, lado: false}
+  - {nome: fundo,  eixo: x, valor: -2.50, de: -1.65, ate: 1.65, peso: 1.0, lado: true}

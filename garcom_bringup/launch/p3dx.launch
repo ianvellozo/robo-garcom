@@ -74,6 +74,7 @@
     <arg name="nav_config" value="$(arg nav_config)"/>
     <arg name="cardapio" value="$(arg cardapio)"/>
     <arg name="laser_invertido" value="$(arg laser_invertido)"/>
+    <arg name="tf_mapa_odom" value="true"/>
   </include>
 
   <!-- ===================== so a navegacao ===================== -->
@@ -89,6 +90,7 @@
       <param name="scan_topic" value="$(arg scan_topic)"/>
       <param name="mapa" value="$(arg mapa)"/>
       <param name="laser_invertido" value="$(arg laser_invertido)"/>
+      <param name="tf_mapa_odom" value="true"/>
     </node>
   </group>
 
@@ -98,8 +100,7 @@
            command="$(find xacro)/xacro '$(find garcom_simulation)/urdf/p3dx_garcom.urdf.xacro'"/>
     <node name="joint_state_publisher" pkg="joint_state_publisher" type="joint_state_publisher"/>
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
-    <!-- o mapa comeca onde o RosAria ligou; o laser fica na frente do robo -->
-    <node name="mapa_para_odom" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 map odom"/>
+    <!-- map -> odom vem da navegacao (correcao pelas paredes); o laser fica na frente do robo -->
     <node name="base_para_laser" pkg="tf2_ros" type="static_transform_publisher" args="0.15 0 0.23 0 0 0 base_link laser"/>
     <node name="rviz" pkg="rviz" type="rviz" args="-d $(find garcom_simulation)/rviz/garcom.rviz"/>
   </group>

@@ -117,6 +117,16 @@ def gerar_pontos():
         f.write("points:\n")
         for nome, x, y, yaw, obs in pontos:
             f.write("  %-17s {x: %6.2f, y: %5.2f, yaw: %7.4f}  # %s\n" % (nome + ":", x, y, yaw, obs))
+        # paredes retas que o laser usa para corrigir a odometria (navigation_node)
+        xa, ya = para_mapa(0.0, 0.0)
+        xb, yb = para_mapa(COMPRIMENTO, LARGURA)
+        f.write("\n# Paredes retas do corredor: o robo as procura no laser e corrige a direcao e a\n")
+        f.write("# posicao (a odometria escorrega a cada giro). eixo y = parede ao longo de x.\n")
+        f.write("# lado: false = so corrige a direcao (o cobogo tem pilares e furos).\n")
+        f.write("paredes:\n")
+        f.write("  - {nome: portas, eixo: y, valor: %.2f, de: %.2f, ate: %.2f, peso: 1.0, lado: true}\n" % (ya, xa, xb))
+        f.write("  - {nome: cobogo, eixo: y, valor: %.2f, de: %.2f, ate: %.2f, peso: 0.5, lado: false}\n" % (yb, xa, xb))
+        f.write("  - {nome: fundo,  eixo: x, valor: %.2f, de: %.2f, ate: %.2f, peso: 1.0, lado: true}\n" % (xa, ya, yb))
     return pontos
 
 

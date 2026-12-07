@@ -50,6 +50,32 @@ def limitar(v, lim):
     return max(-lim, min(lim, v))
 
 
+def ajustar_reta(pts):
+    """Reta (ao_longo, atravessado) por minimos quadrados, descartando pontos fora (portas,
+    pilares, gente). Devolve (inclinacao, atravessado medio, ao_longo medio, n) ou None."""
+    for limite in (0.20, 0.10, 0.05):
+        if len(pts) < 12:
+            return None
+        xs = [p[0] for p in pts]
+        if max(xs) - min(xs) < 1.0:
+            return None
+        mx = sum(xs) / len(pts)
+        my = sum(p[1] for p in pts) / len(pts)
+        sxx = sum((p[0] - mx) ** 2 for p in pts)
+        inc = sum((p[0] - mx) * (p[1] - my) for p in pts) / sxx
+        pts = [p for p in pts if abs(p[1] - (my + inc * (p[0] - mx))) < limite]
+    if len(pts) < 12:
+        return None
+    xs = [p[0] for p in pts]
+    if max(xs) - min(xs) < 1.0:
+        return None
+    mx = sum(xs) / len(pts)
+    my = sum(p[1] for p in pts) / len(pts)
+    sxx = sum((p[0] - mx) ** 2 for p in pts)
+    inc = sum((p[0] - mx) * (p[1] - my) for p in pts) / sxx
+    return inc, my, mx, len(pts)
+
+
 class Base:
     """O que os dois modos tem em comum: pontos, acao e topicos de estado."""
 
@@ -128,6 +154,9 @@ class NavegacaoReal(Base):
         p = lambda nome, padrao: rospy.get_param("~" + nome, padrao)  # noqa: E731
         self.v_max = float(p("velocidade_max", 0.45))       # m/s
         self.w_max = float(p("velocidade_giro", 1.0))       # rad/s
+        self.alcance_paredes = float(p("alcance_paredes", 6.0))  # m: leituras usadas para achar as paredes
+        self.tol_paredes = float(p("tolerancia_paredes", 0.5))   # m: ponto a menos disso da parede conta
+        self.ganho_paredes = float(p("ganho_paredes", 0.3))      # fracao do erro corrigida a cada leitura
         self.acel = float(p("aceleracao", 0.4))             # m/s^2 (suave por causa da bandeja)
         self.freio = float(p("freio", 0.8))                 # m/s^2 numa parada normal
         self.freio_forte = float(p("freio_emergencia", 1.5))
@@ -159,7 +188,14 @@ class NavegacaoReal(Base):
                       self.mapa.res * 100, rospy.get_time() - t0)
 
         self.lock = threading.Lock()
-        self.pose = None   # (x, y, yaw)
+        self.pose = None   # (x, y, yaw) no mapa (odometria + correcao pelas paredes)
+        self.w_odom = 0.0  # velocidade de giro medida (rad/s)
+        # Correcao pelas paredes: o mapa = rotacao corr[2] + translacao (corr[0], corr[1]) da odometria.
+        # Cada giro no lugar escorrega um pouco as rodas; o laser ve paredes retas conhecidas
+        # (ex.: a parede das portas do corredor) e acerta a direcao e a distancia ate elas.
+        self.corr = [0.0, 0.0, 0.0]
+        self.paredes = rospy.get_param("/garcom/paredes", []) if p("corrigir_pelas_paredes", True) else []
+        self.corr_log_t = 0.0
         self.historico = collections.deque(maxlen=200)  # (t, x, y, yaw) dos ultimos segundos
         self.scan = None
         self.scan_t = 0.0  # quando chegou a ultima leitura do laser
@@ -174,6 +210,15 @@ class NavegacaoReal(Base):
         rospy.Subscriber(p("scan_topic", "/scan"), LaserScan, self.on_scan, queue_size=1)
         self.publicar_mapa(OccupancyGrid)
         self.publicar_pontos(Marker, MarkerArray)
+        if p("tf_mapa_odom", False):
+            import tf2_ros
+            from geometry_msgs.msg import TransformStamped
+            self.TransformStamped = TransformStamped
+            self.tf_pub = tf2_ros.TransformBroadcaster()
+            self.frame_odom = p("frame_odom", "odom")
+            rospy.Timer(rospy.Duration(0.1), self.publicar_tf_mapa)
+        if self.paredes:
+            rospy.loginfo("Correcao pelas paredes ligada: %d parede(s) do mapa.", len(self.paredes))
         self.server.start()
         rospy.loginfo("Navegacao REAL pronta: A* + laser, ate %.2f m/s, para a %.2f m de obstaculos.",
                       self.v_max, self.d_parada)
@@ -182,15 +227,95 @@ class NavegacaoReal(Base):
     def on_odom(self, msg):
         q = msg.pose.pose.orientation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
-        pose = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw)
+        xo, yo = msg.pose.pose.position.x, msg.pose.pose.position.y
         with self.lock:
+            cx, cy, ct = self.corr
+            c, s = math.cos(ct), math.sin(ct)
+            pose = (c * xo - s * yo + cx, s * xo + c * yo + cy, normalizar(yaw + ct))
             self.pose = pose
+            self.w_odom = msg.twist.twist.angular.z
             self.historico.append((msg.header.stamp.to_sec(),) + pose)
 
     def on_scan(self, msg):
         with self.lock:
             self.scan = msg
             self.scan_t = rospy.get_time()
+        if self.paredes:
+            try:
+                self.corrigir_pelas_paredes(msg)
+            except Exception as e:  # noqa: BLE001  (a correcao nunca pode derrubar a navegacao)
+                rospy.logwarn_throttle(10, "Correcao pelas paredes falhou: %s", e)
+
+    def corrigir_pelas_paredes(self, scan):
+        """Ajusta a direcao (e a posicao de lado) do robo com as paredes retas do mapa."""
+        if abs(self.w_odom) > 0.15:
+            return  # girando: a leitura do laser fica borrada
+        pose = self.pose_em(scan.header.stamp.to_sec())
+        if pose is None:
+            return
+        xr, yr, yaw = pose
+        pts = self.pontos_scan(scan, xr, yr, yaw, self.alcance_paredes)
+        if len(pts) < 10:
+            return
+        angulos, pesos, desvio_x, desvio_y = [], [], None, None
+        for par in self.paredes:
+            horizontal = par.get("eixo", "y") == "y"   # parede de y constante (ao longo de x)
+            v0, a0, a1 = float(par["valor"]), float(par["de"]), float(par["ate"])
+            # pontos perto da parede: (ao longo, atravessado)
+            sel = [(px, py) if horizontal else (py, px) for px, py, _, _ in pts
+                   if abs((py if horizontal else px) - v0) < self.tol_paredes
+                   and a0 + 0.2 < (px if horizontal else py) < a1 - 0.2]
+            ajuste = ajustar_reta(sel)
+            if ajuste is None:
+                continue
+            inc, meio, meio_ao_longo, n = ajuste  # atravessado = meio + inc * (ao_longo - meio_ao_longo)
+            ao_longo_robo = xr if horizontal else yr
+            erro_ang = math.atan(inc) if horizontal else -math.atan(inc)
+            erro_pos = meio + inc * (ao_longo_robo - meio_ao_longo) - v0
+            if abs(erro_ang) > math.radians(25) or abs(erro_pos) > 0.8:
+                continue
+            angulos.append(erro_ang)
+            pesos.append(n * float(par.get("peso", 1.0)))
+            if horizontal and par.get("lado", True) and (desvio_y is None or n > desvio_y[1]):
+                desvio_y = (erro_pos, n)
+            if not horizontal and par.get("lado", True) and (desvio_x is None or n > desvio_x[1]):
+                desvio_x = (erro_pos, n)
+        if not angulos:
+            return
+        g = self.ganho_paredes
+        d_ang = g * sum(a * w for a, w in zip(angulos, pesos)) / sum(pesos)
+        d_ang = max(-math.radians(2.0), min(math.radians(2.0), d_ang))
+        tx = -g * desvio_x[0] if desvio_x else 0.0
+        ty = -g * desvio_y[0] if desvio_y else 0.0
+        tx, ty = max(-0.05, min(0.05, tx)), max(-0.05, min(0.05, ty))
+        with self.lock:
+            # nova correcao = gira -d_ang em volta do robo e desloca (tx, ty)
+            cx, cy, ct = self.corr
+            c, s = math.cos(-d_ang), math.sin(-d_ang)
+            dx, dy = cx - xr, cy - yr
+            self.corr = [c * dx - s * dy + xr + tx, s * dx + c * dy + yr + ty, normalizar(ct - d_ang)]
+            if self.pose is not None:
+                px, py, pa = self.pose
+                ex, ey = px - xr, py - yr
+                self.pose = (c * ex - s * ey + xr + tx, s * ex + c * ey + yr + ty, normalizar(pa - d_ang))
+            total = list(self.corr)
+        agora = rospy.get_time()
+        if agora - self.corr_log_t > 10.0:
+            self.corr_log_t = agora
+            rospy.loginfo("Correcao pelas paredes: direcao acertada em %.1f graus desde a base.",
+                          math.degrees(total[2]))
+
+    def publicar_tf_mapa(self, _evento=None):
+        """TF map -> odom = correcao pelas paredes (para o RViz desenhar tudo no lugar certo)."""
+        with self.lock:
+            cx, cy, ct = self.corr
+        t = self.TransformStamped()
+        t.header.stamp = rospy.Time.now()
+        t.header.frame_id = "map"
+        t.child_frame_id = self.frame_odom
+        t.transform.translation.x, t.transform.translation.y = cx, cy
+        t.transform.rotation.z, t.transform.rotation.w = math.sin(ct / 2), math.cos(ct / 2)
+        self.tf_pub.sendTransform(t)
 
     def pose_em(self, t):
         """Pose do robo no instante t (a leitura do laser e de alguns ms atras: se o robo
@@ -218,12 +343,15 @@ class NavegacaoReal(Base):
         pose_scan = self.pose_em(scan.header.stamp.to_sec())
         if pose_scan is not None:
             x, y, yaw = pose_scan
+        return self.pontos_scan(scan, x, y, yaw, 4.0)
+
+    def pontos_scan(self, scan, x, y, yaw, alcance):
         pts = []
         c, s = math.cos(yaw), math.sin(yaw)
         a = scan.angle_min
         sinal = -1.0 if self.laser_invertido else 1.0
         for r in scan.ranges:
-            if scan.range_min < r < scan.range_max and r < 4.0:
+            if scan.range_min < r < scan.range_max and r < alcance:
                 ang = sinal * a
                 fx = self.laser_x + r * math.cos(ang)
                 fy = r * math.sin(ang)

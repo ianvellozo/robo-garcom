@@ -9,15 +9,20 @@
   <arg name="visual" default="true"/>
   <!-- vazio: restaurante; ou um yaml de paredes, ex.: $(find garcom_simulation)/config/corredor_mundo.yaml -->
   <arg name="mundo" default=""/>
+  <!-- erro da odometria (ex.: 0.05 = giros 5% maiores que o real), para testar a correcao pelas paredes -->
+  <arg name="erro_giro" default="0.0"/>
+  <!-- false quando a navegacao publica map -> odom (correcao pelas paredes) -->
+  <arg name="tf_mapa" default="true"/>
 
   <node pkg="garcom_simulation" type="simulador_2d.py" name="simulador_2d" output="screen">
     <param name="mundo" value="$(arg mundo)"/>
+    <param name="erro_giro" value="$(arg erro_giro)"/>
   </node>
 
   <group if="$(arg visual)">
     <param name="robot_description"
            command="$(find xacro)/xacro '$(find garcom_simulation)/urdf/p3dx_garcom.urdf.xacro'"/>
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
-    <node name="mapa_para_odom" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 map odom"/>
+    <node if="$(arg tf_mapa)" name="mapa_para_odom" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 map odom"/>
   </group>
 </launch>

@@ -3,11 +3,11 @@
 
 # Movimento
 velocidade_max: 0.25        # m/s
-velocidade_giro: 0.6        # rad/s
+velocidade_giro: 0.35       # rad/s (giro mais lento escorrega menos as rodas)
 aceleracao: 0.3             # m/s^2
 freio: 0.6                  # m/s^2
 freio_emergencia: 1.0       # m/s^2
-aceleracao_giro: 1.5        # rad/s^2
+aceleracao_giro: 1.0        # rad/s^2
 olhar_a_frente: 0.5         # m (pure pursuit)
 tolerancia: 0.10            # m: chegou no ponto (a odometria real tem erro)
 tolerancia_giro: 0.08       # rad
@@ -30,3 +30,9 @@ re_max: 0.30                # re maxima (m): o laser nao ve atras
 velocidade_re: 0.08         # m/s
 laser_x: 0.15               # m: laser a frente do centro do robo (medir no robo)
 laser_validade_s: 1.0         # s sem leitura do laser -> o robo para
+
+# Correcao pelas paredes (so quando o mapa lista paredes retas, como o corredor)
+corrigir_pelas_paredes: true
+alcance_paredes: 6.0        # m
+tolerancia_paredes: 0.5     # m
+ganho_paredes: 0.3          # fracao do erro corrigida a cada leitura do laser
