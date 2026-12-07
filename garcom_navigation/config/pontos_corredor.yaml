@@ -6,7 +6,7 @@
 # y = para o lado do cobogo. As portas ficam do lado y negativo.
 points:
   base:             {x:   0.00, y:  0.00, yaw:  0.0000}  # marca no chao, robo de costas para o laboratorio
-  estacao_retirada: {x:  -1.50, y:  0.00, yaw:  3.1416}  # bancada de retirada: de frente para a porta do laboratorio
+  estacao_retirada: {x:  -1.50, y:  0.60, yaw:  3.1416}  # bancada de retirada: de frente para a porta do laboratorio
   mesa_1:           {x:  -1.60, y: -0.65, yaw: -1.5708}  # de frente para a porta do Nupesp
   mesa_2:           {x:   7.55, y: -0.65, yaw: -1.5708}  # de frente para a porta branca
   mesa_3:           {x:  11.15, y: -0.65, yaw: -1.5708}  # de frente para a porta de madeira

@@ -27,7 +27,8 @@ LARGURA = 3.30          # da parede das portas ate o cobogo
 COMPRIMENTO = 15.5      # trecho do corredor que entra no mapa, a partir da parede do laboratorio
 BASE_U = 2.5            # base: distancia ate a parede do laboratorio
 BASE_V = LARGURA / 2    # base: no meio da largura do corredor
-PORTA_LAB = 0.90        # largura da porta do laboratorio (no meio da parede do fundo)
+PORTA_LAB = 0.90        # largura da porta do laboratorio
+PORTA_LAB_CENTRO = 2.25  # da parede das portas ate o meio da porta do lab (ela fica no canto do cobogo)
 
 # portas da parede das portas, a partir da parede do laboratorio:
 # (ponto, nome, onde a porta comeca, largura da porta)
@@ -61,7 +62,7 @@ def para_mapa(u, v):
 
 def tipo_celula(u, v):
     portas = [(ini, ini + larg) for _, _, ini, larg in PORTAS]
-    lab = (BASE_V - PORTA_LAB / 2, BASE_V + PORTA_LAB / 2)
+    lab = (PORTA_LAB_CENTRO - PORTA_LAB / 2, PORTA_LAB_CENTRO + PORTA_LAB / 2)
     # paredes (as portas aparecem como vaos cinza)
     if -PAREDE <= v < 0 and -PAREDE <= u <= COMPRIMENTO:
         return DESCONHECIDO if any(a <= u <= b for a, b in portas) else OCUPADO
@@ -99,7 +100,7 @@ def gerar_pontos():
     pontos = []
     x, y = para_mapa(BASE_U, BASE_V)
     pontos.append(("base", x, y, 0.0, "marca no chao, robo de costas para o laboratorio"))
-    x, y = para_mapa(DIST_BANCADA, BASE_V)
+    x, y = para_mapa(DIST_BANCADA, PORTA_LAB_CENTRO)
     pontos.append(("estacao_retirada", x, y, math.pi, "bancada de retirada: de frente para a porta do laboratorio"))
     minimo_u = FAIXA + 0.30 + 0.35  # longe o bastante da parede do laboratorio
     for ponto, nome, ini, larg in PORTAS:
@@ -131,7 +132,7 @@ def gerar_mundo():
     fim = COMPRIMENTO + 0.5
     caixa("parede_portas", -PAREDE, fim, -PAREDE, 0.0)
     caixa("cobogo", -PAREDE, fim, LARGURA, LARGURA + PAREDE)
-    lab_a, lab_b = BASE_V - PORTA_LAB / 2, BASE_V + PORTA_LAB / 2
+    lab_a, lab_b = PORTA_LAB_CENTRO - PORTA_LAB / 2, PORTA_LAB_CENTRO + PORTA_LAB / 2
     caixa("fundo_1", -PAREDE, 0.0, -PAREDE, lab_a)
     caixa("fundo_2", -PAREDE, 0.0, lab_b, LARGURA + PAREDE)
     with open(os.path.join(SIM, "config", "corredor_mundo.yaml"), "w") as f:

@@ -165,7 +165,7 @@ O mapa sai das medidas feitas no corredor (`garcom_simulation/scripts/gerar_corr
 | Ponto | Onde |
 | --- | --- |
 | Base | Meio do corredor, a 2,5 m da parede do laboratório |
-| Bancada de retirada | Meio do corredor, a 1 m da porta do laboratório |
+| Bancada de retirada | 1 m em frente ao meio da porta do laboratório (a porta fica no canto do cobogó: o meio dela está a 2,25 m da parede das portas) |
 | Mesa 1 (Nupesp) | 1 m em frente à porta do Nupesp, a 0,9 m da parede do laboratório |
 | Mesa 2 (porta branca) | 1 m em frente ao meio da porta branca (10,05 m da parede do laboratório) |
 | Mesa 3 (porta de madeira) | 1 m em frente ao meio da porta de madeira (13,65 m da parede do laboratório) |
