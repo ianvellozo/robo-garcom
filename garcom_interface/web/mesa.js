@@ -56,12 +56,15 @@ function buildFloorPlan(planta, force) {
   const xs = planta.map((p) => p.x);
   const ys = planta.map((p) => p.y);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // ambiente comprido (o corredor do laboratorio): a planta nao fica achatada demais
+  const ratioReal = (maxX - minX + 2.5) / (maxY - minY + 2.5);
+  const ratio = Math.min(ratioReal, 2.2);
   const pad = 9;  // margem em %
+  const padY = ratioReal > 2.2 ? 16 : pad;  // folga para as mesas da beirada nao sairem da planta
   const across = (x) => pad + ((x - minX) / (maxX - minX || 1)) * (100 - 2 * pad);
-  const down = (y) => pad + ((maxY - y) / (maxY - minY || 1)) * (100 - 2 * pad);
+  const down = (y) => padY + ((maxY - y) / (maxY - minY || 1)) * (100 - 2 * padY);
   const left = (p) => (upright ? down(p.y) : across(p.x));
   const top = (p) => (upright ? across(p.x) : down(p.y));
-  const ratio = (maxX - minX + 2.5) / (maxY - minY + 2.5);
   plan.style.aspectRatio = `${upright ? 1 / ratio : ratio}`;
 
   planta.slice().sort((a, b) => a.ponto.localeCompare(b.ponto, "pt", { numeric: true })).forEach((p) => {
